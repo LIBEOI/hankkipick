@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<script>
+/* ▼▼▼ 카카오 "JavaScript 키"를 아래 따옴표 안에 붙여 넣으세요 ▼▼▼
+   REST API 키와 Admin 키는 절대 넣지 마세요. */
+const KAKAO_KEY = "0a41c5c76139661b4645d5c8721bb378";
+/* ▲▲▲ 여기까지 ▲▲▲ */
+</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>한끼픽</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+:root{--ink:#2b2320;--sub:#7a6c64;--card:rgba(255,255,255,.82);--line:#f0dfd2;--pick:#e8542f;--leaf:#2f6b4f;--soft:#e6f0e8;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;font-family:Pretendard,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:var(--ink);min-height:100vh;
+background:radial-gradient(circle at 8% 4%,rgba(255,176,59,.45),transparent 38%),radial-gradient(circle at 95% 18%,rgba(232,84,47,.28),transparent 40%),radial-gradient(circle at 40% 100%,rgba(74,160,110,.3),transparent 45%),light-dark(#fff6ea,#1d1614) fixed}
+main{max-width:1280px;margin:auto;padding:24px 16px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+main>*{min-width:0}
+#mapbox{display:flex;flex-direction:column}#frame{width:100%;flex:1;min-height:420px;border-radius:18px;overflow:hidden;position:relative;z-index:0}[hidden]{display:none!important}.me{width:18px;height:18px;border-radius:50%;background:#2f7dd1;border:3px solid #fff;box-shadow:0 0 0 2px #2f7dd1}.dot{width:16px;height:16px;border-radius:50%;background:#e11d2e;border:2px solid #fff}
+@media(min-width:760px){main{grid-template-columns:repeat(2,minmax(0,1fr))}main>section:not(#mapbox):not(#result){grid-column:2}#mapbox{grid-column:1;grid-row:2/span 3}}
+header{grid-column:1/-1}h1{margin:0;font-size:2.4rem;letter-spacing:-.04em}h2{margin:0 0 12px;font-size:1.2rem}p{color:var(--sub);margin:4px 0}
+section{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:22px}
+button,select,input,a.btn{font:inherit;color:var(--ink);border:1px solid var(--line);background:transparent;border-radius:14px;padding:12px 16px}
+button,a.btn{cursor:pointer;font-weight:700}
+button.on{background:var(--leaf);border-color:var(--leaf);color:light-dark(#fff,#12231a)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}
+.tabs{display:flex;flex-wrap:wrap;border-bottom:2px solid var(--line)}.tabs:first-of-type{border-top:2px solid var(--line)}.tabs button{border:0;border-radius:0;padding:14px 18px;font-weight:500}#random{width:100%;margin-top:8px;font-size:1.15rem}#places{list-style:none;padding:0;text-align:left}#places li{padding:10px 0;border-bottom:1px solid var(--line)}#places a{color:inherit;font-weight:700}
+#money{font-size:2.2rem;font-weight:800;text-align:center;flex:2;align-self:center}
+input[type=range]{width:100%;padding:0;margin-top:16px;accent-color:var(--pick)}
+#go{width:100%;background:var(--pick);border-color:var(--pick);color:#fff;font-size:1.15rem;margin-top:12px}
+#result{grid-column:1/-1;text-align:center}
+#photo{width:100%;min-height:240px;border-radius:18px;background:var(--soft);display:grid;place-items:center;overflow:hidden;color:var(--sub);padding:0}
+#photo img{display:block;max-width:100%;max-height:75vh;width:100%;height:auto;object-fit:contain}
+#name{font-size:2rem;margin:14px 0 2px}
+a.btn{display:inline-block;text-decoration:none;margin-top:10px;background:var(--soft)}
+small{color:var(--sub)}
+/* 배경: 크림색 식탁보 */
+:root{--ink:#3a2e28;--sub:#7d6b60;--line:#f3e3d6;--card:#fff;--pick:#e8542f;color-scheme:light}
+body{background-color:#fff9f0;background-image:linear-gradient(90deg,rgba(246,217,194,.38) 50%,transparent 50%),linear-gradient(rgba(246,217,194,.38) 50%,transparent 50%);background-size:48px 48px;background-attachment:fixed}
+header{background:#fff;border:1px solid var(--line);border-radius:24px;padding:16px 22px}
+h1{color:#3a2e28;letter-spacing:-.02em}
+section{box-shadow:0 1px 2px rgba(120,90,50,.06),0 14px 40px rgba(150,115,70,.11);border-color:#f0e4d0}
+#random{margin-top:10px;padding:16px;border:0;border-radius:999px;color:#fff;background:linear-gradient(100deg,#f08a24,#e5486b 55%,#8a55d6);box-shadow:0 6px 18px rgba(229,72,107,.32);text-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .15s,box-shadow .15s}
+#random:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(229,72,107,.42)}#random:active{transform:translateY(0)}
+.dice{display:inline-block}#random:hover .dice{animation:roll .5s ease}@keyframes roll{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#random,#random:hover .dice{transition:none;animation:none}}
+.pin{padding:0;border:0;background:none;line-height:0;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
+.card{position:relative;width:230px;padding:10px;border-radius:16px;background:#fff;color:#2b2320;box-shadow:0 8px 24px rgba(0,0,0,.3);display:flex;flex-direction:column;gap:3px;text-align:left;white-space:normal;line-height:1.35}
+.card .rv{height:120px;border-radius:10px;overflow:hidden;background:#eee;display:grid;place-items:center;font-size:.8rem;color:#666}
+.card small{color:#6b5f58}.card a{color:#c73e1d;font-weight:700}
+.card .x{position:absolute;top:4px;right:4px;z-index:5;padding:0;width:28px;height:28px;border-radius:50%;background:#fff;color:#222}
+</style>
+</head>
+<body>
+<main>
+<header><h1>🍚 한끼픽</h1><p>예산만 정하면 오늘 뭐 먹을지 골라 드려요.</p></header>
+
+<section id="mapbox">
+<div class="row" style="margin:0 0 12px;align-items:center"><h2 style="margin:0;flex:3">내 주변 맛집 지도</h2><input id="radius" type="number" inputmode="decimal" min="0.1" max="20" step="0.1" value="1" aria-label="거리(km)" style="min-width:0"><span style="flex:0">km</span></div>
+<div class="row" id="presets" style="margin:0 0 10px"><button data-km="0.5">500m</button><button data-km="1" class="on">1km</button><button data-km="2">2km</button><button data-km="3">3km</button></div>
+<div class="row" id="views" style="margin:0 0 10px"><button id="vc" class="on">범위 원 보기</button><button id="vg">구글 지도</button></div>
+<iframe id="gembed" hidden title="구글 지도" style="width:100%;flex:1;min-height:420px;border:0;border-radius:18px"></iframe>
+<div id="needloc" class="row" style="margin:0 0 10px;align-items:center"><p style="flex:3">아직 내 위치를 몰라 서울 중심을 보여주고 있어요.</p><button id="locate2">내 위치 찾기</button></div>
+<div id="frame"></div>
+<p id="mapmsg" role="status"></p>
+</section>
+
+<section>
+<h2>예산 설정</h2>
+<div class="row"><button id="per" class="on">1인당</button><button id="all">전체 금액</button></div>
+<div class="row"><button id="minus" aria-label="5천원 줄이기">−5천</button><output id="money"></output><button id="plus" aria-label="5천원 늘리기">+5천</button></div>
+<input id="range" type="range" step="5000" aria-label="예산">
+</section>
+
+<section>
+<h2>누구와, 어디서 먹나요?</h2>
+<div class="row"><select id="people" aria-label="인원">
+<option value="1">혼밥</option><option value="2">2명</option><option value="3">3명</option><option value="4">4명</option><option value="6">6명</option></select></div>
+<div class="row"><input id="area" placeholder="지역 입력 (예: 인천 연수구)" aria-label="지역"></div>
+<div class="row"><button id="locate">현재 위치 사용</button></div>
+<p id="status">지역을 입력하거나 현재 위치를 사용하세요.</p>
+</section>
+
+<section>
+<h2>어떤 음식이 끌리나요?</h2>
+<div id="filters"></div>
+<button id="go">메뉴를 추천해 줘!</button>
+<button id="random"><span class="dice">🎲</span> 랜덤 뽑기 (조건 없이)</button>
+<p id="empty" role="status"></p>
+</section>
+
+<section id="result">
+<div id="photo">뽑기 버튼을 눌러 주세요</div>
+<div id="thumbs" class="row"></div>
+<div id="name" aria-live="polite"></div>
+<p id="info"></p>
+<div class="row" id="maps" hidden><a class="btn" id="kakao" target="_blank" rel="noopener">카카오맵 검색</a><a class="btn" id="naver" target="_blank" rel="noopener">네이버 지도 검색</a><a class="btn" id="google" target="_blank" rel="noopener">구글 지도 (내 위치 주변)</a></div>
+<ul id="places"></ul>
+<small id="credit"></small>
+</section>
+</main>
+<script>
+// [이름, 1인 예상 가격, 위키백과 문서 제목]
+// 음식 종류별 "이름,1인 예상 가격,식(식사)·요(요리)·간(간식),사진 검색어"
+const data={
+"한식":"김밥,5000,간,gimbap;떡볶이,5000,간,tteokbokki;순대,5000,간,sundae korean sausage;호떡,5000,간,hotteok;라면,5000,식간,ramyeon;만두,10000,간,mandu dumpling;칼국수,10000,식,kalguksu;수제비,10000,식,sujebi;잔치국수,10000,식,janchi guksu;김치찌개,10000,식,kimchi jjigae;된장찌개,10000,식,doenjang jjigae;순두부찌개,10000,식,sundubu jjigae;부대찌개,15000,식요,budae jjigae;비빔밥,10000,식,bibimbap;김치볶음밥,10000,식,kimchi fried rice;제육볶음,10000,식,jeyuk bokkeum;불고기,20000,식요,bulgogi;순대국,10000,식,sundaeguk;설렁탕,15000,식,seolleongtang;갈비탕,15000,식,galbitang;육개장,10000,식,yukgaejang;감자탕,15000,식요,gamjatang;냉면,15000,식,naengmyeon;막국수,10000,식,makguksu;삼계탕,20000,식요,samgyetang;닭갈비,15000,요,dak galbi;찜닭,20000,요,jjimdak;삼겹살,20000,요,samgyeopsal;보쌈,25000,요,bossam;족발,25000,요,jokbal;갈비,30000,요,galbi;곱창,25000,요,gopchang;아귀찜,30000,요,agujjim;해물파전,20000,요,haemul pajeon;간장게장,30000,식요,ganjang gejang;회,40000,요,hoe sashimi korea",
+"중식":"짜장면,10000,식,jajangmyeon;짬뽕,10000,식,jjamppong;볶음밥,10000,식,fried rice;마파두부,15000,식요,mapo tofu;딤섬,15000,간,dim sum;탕수육,25000,요,tangsuyuk;깐풍기,25000,요,kkanpunggi;양장피,30000,요,yangjangpi;마라탕,15000,식,malatang;마라샹궈,20000,요,mala xiang guo;꿔바로우,20000,요,guo bao rou;양꼬치,20000,요,chuan lamb skewer;훠궈,30000,요,hot pot",
+"일식":"초밥,20000,식요,sushi;회덮밥,15000,식,hoedeopbap;돈가스,15000,식,tonkatsu;우동,10000,식,udon;소바,10000,식,soba;라멘,15000,식,ramen;규동,10000,식,gyudon;가츠동,10000,식,katsudon;텐동,15000,식,tendon tempura bowl;카레,10000,식,japanese curry;타코야키,5000,간,takoyaki;오코노미야키,15000,간요,okonomiyaki;샤브샤브,20000,요,shabu shabu;장어덮밥,30000,식,unadon",
+"양식":"햄버거,10000,식간,hamburger;샌드위치,10000,식간,sandwich;핫도그,5000,간,hot dog;감자튀김,5000,간,french fries;샐러드,10000,식,salad;파스타,15000,식,pasta;리조또,15000,식,risotto;오므라이스,10000,식,omurice;피자,20000,요간,pizza;치킨,20000,요간,fried chicken;스테이크,40000,요,steak;바비큐립,30000,요,barbecue ribs;타코,15000,식간,taco;부리토,15000,식,burrito;와플,10000,간,waffle;팬케이크,10000,간,pancake;케이크,10000,간,cake;아이스크림,5000,간,ice cream",
+"아시아":"쌀국수,15000,식,pho;분짜,15000,식,bun cha;반미,10000,식간,banh mi;월남쌈,20000,요,goi cuon;팟타이,15000,식,pad thai;똠얌꿍,20000,요,tom yum;나시고렝,15000,식,nasi goreng;커리와 난,15000,식,curry naan;케밥,10000,식간,doner kebab"};
+const more={
+"한식":"쫄면,10000,식간,jjolmyeon;비빔국수,10000,식,bibim guksu;콩국수,10000,식,kongguksu;떡국,10000,식,tteokguk;만둣국,10000,식,manduguk;콩나물국밥,10000,식,kongnamul gukbap;돼지국밥,10000,식,dwaeji gukbap;소머리국밥,15000,식,gukbap;뼈해장국,10000,식,haejangguk;곰탕,15000,식,gomtang;추어탕,15000,식,chueotang;청국장,10000,식,cheonggukjang;닭곰탕,10000,식,korean chicken soup;닭볶음탕,25000,요,dakbokkeumtang;닭발,20000,요간,dakbal chicken feet;닭강정,15000,요간,dakgangjeong;낙지볶음,15000,식요,nakji bokkeum;오징어볶음,10000,식,ojingeo bokkeum;쭈꾸미볶음,15000,식요,jukkumi bokkeum;갈치조림,20000,식,galchi jorim;고등어구이,10000,식,godeungeo gui;보리밥,10000,식,boribap;쌈밥,15000,식,ssambap;돌솥밥,15000,식,dolsotbap;육회,30000,요,yukhoe;육회비빔밥,15000,식,yukhoe bibimbap;떡갈비,20000,식요,tteokgalbi;갈비찜,30000,요,galbijjim;수육,30000,요,suyuk;막창,20000,요,makchang;대창,25000,요,daechang;오리고기,25000,요,korean duck meat;장어구이,35000,요,jangeo gui;조개구이,30000,요,jogae gui;해물탕,30000,요,haemultang;매운탕,25000,요,maeuntang;김치전,10000,요간,kimchijeon;빈대떡,10000,요간,bindaetteok;두부김치,15000,요,dubu kimchi;골뱅이무침,20000,요,golbaengi muchim;잡채,15000,요,japchae;튀김,5000,간,twigim;어묵,5000,간,eomuk;붕어빵,5000,간,bungeoppang;팥빙수,10000,간,patbingsu;죽,10000,식,juk korean porridge;컵밥,5000,식간,cupbap;주먹밥,5000,식간,jumeokbap",
+"중식":"우육면,15000,식,beef noodle soup;탄탄면,10000,식,dandan noodles;울면,10000,식,ulmyeon;기스면,10000,식,gisumyeon;잡채밥,10000,식,japchaebap;마파밥,10000,식,mapo doufu rice;유산슬,30000,요,yusanseul;팔보채,30000,요,palbochae;고추잡채,25000,요,pepper steak chinese;깐쇼새우,30000,요,chili shrimp;크림새우,30000,요,cream shrimp chinese;유린기,25000,요,yuringi fried chicken;동파육,30000,요,dongpo pork;북경오리,40000,요,peking duck;군만두,10000,간,potsticker;샤오롱바오,10000,간,xiaolongbao;에그타르트,5000,간,egg tart;탕후루,5000,간,tanghulu",
+"일식":"연어덮밥,15000,식,salmon donburi;사케동,15000,식,sake don salmon;부타동,10000,식,butadon;텐신항,10000,식,tenshinhan;장어초밥,20000,식,unagi sushi;사시미,40000,요,sashimi;냉모밀,10000,식,zaru soba;츠케멘,15000,식,tsukemen;나가사키짬뽕,15000,식,champon nagasaki;야키소바,10000,식간,yakisoba;야키토리,20000,요,yakitori;가라아게,10000,요간,karaage;고로케,5000,간,korokke;오니기리,5000,간,onigiri;모찌,5000,간,mochi;스키야키,30000,요,sukiyaki;모츠나베,25000,요,motsunabe;규카츠,20000,식,gyukatsu;함박스테이크,15000,식,hamburg steak japan",
+"양식":"토스트,5000,식간,toast sandwich;베이글,5000,간,bagel;크루아상,5000,간,croissant;도넛,5000,간,doughnut;마카롱,5000,간,macaron;티라미수,10000,간,tiramisu;브런치,20000,식,brunch plate;에그베네딕트,15000,식,eggs benedict;라자냐,15000,식,lasagna;뇨끼,20000,식,gnocchi;크림수프,10000,식간,cream soup;감바스,20000,요,gambas al ajillo;빠에야,25000,식요,paella;슈니첼,20000,식요,schnitzel;피시앤칩스,20000,식요,fish and chips;치즈퐁뒤,30000,요,cheese fondue;랍스터,50000,요,lobster dish;폭립 플래터,40000,요,pork ribs platter;나초,10000,간,nachos;퀘사디아,15000,식간,quesadilla;추로스,5000,간,churros;젤라토,5000,간,gelato",
+"아시아":"반쎄오,15000,식요,banh xeo;짜조,10000,간,cha gio;분보후에,15000,식,bun bo hue;카오팟,10000,식,khao phat;팟카파오,15000,식,phat kaphrao;푸팟퐁커리,30000,요,poo pad pong curry;솜땀,10000,요,som tam;미고렝,15000,식,mie goreng;사테,15000,요간,satay;락사,15000,식,laksa;하이난 치킨라이스,15000,식,hainanese chicken rice;탄두리 치킨,25000,요,tandoori chicken;비리야니,15000,식,biryani;사모사,5000,간,samosa;후무스,10000,간,hummus;팔라펠,10000,식간,falafel"};
+for(const k in more)data[k]+=";"+more[k];
+const titles={"쌀국수":"퍼 (음식)","치킨":"프라이드 치킨"};
+const foods=Object.entries(data).flatMap(([c,v])=>v.split(";").map(x=>{const [n,p,t,en]=x.split(",");return [n,+p,titles[n]||n,en,t,c]}));
+const groups={
+type:{"식사":"식","요리":"요","간식":"간"},
+food:{"한식":1,"중식":1,"일식":1,"양식":1,"아시아":1},
+who:{"혼밥":1,"친구":2,"연인":2,"가족":4,"모임":6}};
+const sel={type:"전체",food:"전체",who:"전체"};
+let pos=null,current=null;
+const $=id=>document.getElementById(id);
+let total=false,money=15000,last="",turn=0;
+const won=n=>n.toLocaleString("ko-KR")+"원";
+
+function set(v){
+  const max=total?300000:100000;
+  money=Math.min(max,Math.max(5000,v));
+  Object.assign($("range"),{min:5000,max,value:money});
+  $("money").textContent=won(money);
+  menus();
+}
+function mode(t){
+  total=t;$("per").classList.toggle("on",!t);$("all").classList.toggle("on",t);
+  set(t?50000:15000);
+}
+$("per").onclick=()=>mode(false);
+$("all").onclick=()=>mode(true);
+$("minus").onclick=()=>set(money-5000);
+$("plus").onclick=()=>set(money+5000);
+$("range").oninput=e=>set(+e.target.value);
+
+async function api(site,params){
+  const d=await (await fetch(`https://${site}/w/api.php?action=query&format=json&origin=*&${params}`)).json();
+  return Object.values(d.query?.pages||{});
+}
+// 위키미디어에서 사진을 못 찾는 메뉴는 여기에 직접 넣어요. 예: {"컵밥":["cupbap.jpg"]}
+const MY_PHOTOS={};
+// 설명이 붙은 검색어는 파일 이름에 쓰이는 짧은 이름으로 바꿔요.
+const TERMS={"순대":"soondae","닭발":"dakbal","라면":"ramyeon","회":"saengseon hoe","뼈해장국":"haejang-guk","닭곰탕":"dakgomtang","오리고기":"ori gui","죽":"jeonbokjuk","텐동":"tempura don","사케동":"salmon don","브런치":"brunch","랍스터":"lobster","함박스테이크":"hamburg steak","폭립 플래터":"pork ribs","토스트":"toast","나가사키짬뽕":"champon","일본카레":"curry rice"};
+const fileKey=n=>decodeURIComponent(n).replace(/^File:/,"").replace(/_/g," ").toLowerCase();
+// 조리 전 재료, 포장, 행사장, 가게 사진처럼 보이는 파일 이름은 빼요.
+const BAD=/raw|uncooked|dried|dry|instant|package|packag|packet|ingredient|expo|fair|booth|festival|박람회|축제|factory|market|shelf|store|shop|restaurant|menu|sign|logo|map/i;
+const NO_KO=["라면"]; // 대표 사진이 조리 전 모습인 메뉴
+async function loadPhotos(title,en,name){
+  const out=[],seen=new Set(),term=TERMS[name]||en;
+  const add=(src,file,page,sha)=>{
+    const keys=[fileKey(file),sha].filter(Boolean);
+    if(BAD.test(fileKey(file))||keys.some(k=>seen.has(k)))return;
+    keys.forEach(k=>seen.add(k));out.push({src,page,key:keys[0]});
+  };
+  // 저장소의 photos 폴더에 "메뉴이름.jpg"를 올리면 그 사진만 보여줘요.
+  for(const ext of ["jpg","png"]){
+    const src="photos/"+encodeURIComponent(name)+"."+ext;
+    const ok=await new Promise(r=>{const t=new Image();t.onload=()=>r(true);t.onerror=()=>r(false);t.src=src;setTimeout(()=>r(false),3000)});
+    if(ok)return [{src,page:src,key:src,mine:true}];
+  }
+  (MY_PHOTOS[name]||[]).forEach(u=>out.push({src:u,page:u,key:u}));
+  const wiki=async(lang,t)=>{
+    const [w]=await api(lang+".wikipedia.org","prop=pageimages&piprop=thumbnail|name&pithumbsize=1000&titles="+encodeURIComponent(t));
+    if(w?.thumbnail)add(w.thumbnail.source,w.pageimage,"https://commons.wikimedia.org/wiki/File:"+encodeURIComponent(w.pageimage));
+  };
+  // 사진의 분류(카테고리)가 음식이고, 사람·장소·행사 분류가 없는 것만 써요.
+  const FOOD=/food|cuisine|dish|meal|soup|stew|noodle|rice|bread|cake|dessert|snack|meat|pork|beef|chicken|seafood|salad|pizza|burger|sushi|ramen|kimchi|jjigae|tteok|pasta|sandwich|dumpling|curry|fried|grilled/i;
+  const NOTFOOD=/people|person|\bmen\b|\bwomen\b|children|portrait|restaurants|buildings|streets|market|shops|stores|festival|fairs|exhibition|factor|packag|signs|logos|maps|interior|vehicles|animals/i;
+  const commons=async q=>{
+    const pages=await api("commons.wikimedia.org","generator=search&gsrnamespace=6&gsrlimit=20&prop=imageinfo|categories&cllimit=max&clshow=!hidden&iiprop=url|sha1&iiurlwidth=1000&gsrsearch="+encodeURIComponent(q+" filetype:bitmap"));
+    pages.sort((a,b)=>a.index-b.index).forEach(p=>{
+      const i=p.imageinfo?.[0],cats=(p.categories||[]).map(c=>c.title.replace("Category:","")).join("|");
+      if(i?.thumburl&&FOOD.test(cats)&&!NOTFOOD.test(cats))add(i.thumburl,p.title,i.descriptionurl,i.sha1);
+    });
+  };
+  // 백과사전 대표 사진을 먼저, 검색 사진은 그다음 후보로 둬요.
+  for(const step of [()=>wiki("en",term),()=>NO_KO.includes(name)||wiki("ko",title),()=>commons(`intitle:"${term}"`),()=>out.length||commons(`"${term}"`),()=>out.length||name.length<2||commons(`"${name}"`)]){
+    try{await step()}catch(e){}
+  }
+  return out;
+}
+// 고른 사진을 기억해요. 저장이 안 되는 환경에서는 이번 방문에만 유지돼요.
+let chosen={};
+try{chosen=JSON.parse(localStorage.getItem("photos2"))||{}}catch(e){}
+function gallery(photos,name){
+  const taken=new Set(Object.entries(chosen).filter(([n])=>n!==name).map(([,k])=>k));
+  const list=photos.filter(p=>!taken.has(p.key));
+  if(!list.length)throw 0;
+  let i=Math.max(0,list.findIndex(p=>p.key===chosen[name]));
+  const img=new Image();img.alt=name+" 사진";
+  let fails=0;
+  const set=()=>{
+    const p=list[i];img.src=p.src;chosen[name]=p.key;
+    try{localStorage.setItem("photos2",JSON.stringify(chosen))}catch(e){}
+    $("credit").innerHTML=p.mine?"직접 올린 사진":`<a href="${p.page}" target="_blank" rel="noopener" style="color:inherit">사진 출처와 라이선스 (위키미디어)</a>`;
+  };
+  const next=()=>{i=(i+1)%list.length;set()};
+  img.onload=()=>fails=0;
+  img.onerror=()=>{if(++fails<list.length)next();else $("photo").textContent="이 메뉴의 사진을 불러오지 못했어요."};
+  $("photo").replaceChildren(img);set();
+  if(list.length>1){
+    const b=document.createElement("button");b.textContent="사진이 이상해요, 다른 사진 보기";b.onclick=next;
+    $("thumbs").replaceChildren(b);
+  }
+}
+const budget=()=>total?money/+$("people").value:money;
+const has=(k,f)=>sel[k]==="전체"||(k==="type"?f[4].includes(groups.type[sel[k]]):f[5]===sel[k]);
+const available=()=>foods.filter(f=>f[1]<=budget()&&has("type",f)&&has("food",f));
+function menus(){
+  $("filters").innerHTML=Object.keys(groups).map(k=>`<div class="tabs">${["전체",...Object.keys(groups[k])].map(v=>`<button class="${sel[k]===v?"on":""}" aria-pressed="${sel[k]===v}" data-k="${k}" data-v="${v}">${v}</button>`).join("")}</div>`).join("");
+  $("empty").textContent="";
+}
+async function show(food){
+  current=food;$("empty").textContent="";
+  const [name,price,title]=food,n=+$("people").value,me=++turn;
+  $("name").textContent=name;
+  $("info").textContent=`1인 약 ${won(price)}, ${n}명이면 약 ${won(price*n)}`;
+  $("photo").textContent="사진 불러오는 중…";$("credit").textContent="";
+  links(name);findPlaces(name,me);
+  $("result").scrollIntoView({behavior:"smooth"});
+  $("thumbs").replaceChildren();
+  try{
+    const photos=await loadPhotos(title,food[3],name);
+    if(me!==turn)return;
+    if(!photos.length)throw 0;
+    gallery(photos,name);
+  }catch(e){
+    if(me===turn){
+      const a=document.createElement("a");a.className="btn";a.target="_blank";a.rel="noopener";
+      a.href="https://www.google.com/search?tbm=isch&q="+encodeURIComponent(name+" 음식");
+      a.textContent=name+" 사진 검색해 보기";
+      $("photo").replaceChildren(a);
+    }
+  }
+}
+let lmap,layer,lcircle,drawing=0,viewAt=null;
+const osm={};
+const meters=()=>Math.min(20,Math.max(.1,+$("radius").value||1))*1000;
+async function center(){
+  if(viewAt)return viewAt;
+  const area=$("area").value.trim();
+  if(!area)return pos;
+  if(KAKAO_KEY){
+    await kakaoReady();
+    return new Promise((ok,no)=>new kakao.maps.services.Places().keywordSearch(area,(d,st)=>st===kakao.maps.services.Status.OK?ok({lat:+d[0].y,lng:+d[0].x}):no()));
+  }
+  const d=await (await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=kr&q="+encodeURIComponent(area))).json();
+  if(!d.length)throw 0;
+  return {lat:+d[0].lat,lng:+d[0].lon};
+}
+// 지도를 밀면 원과 검색 위치가 화면 가운데를 따라와요.
+function moved(lat,lng){
+  viewAt={lat,lng};showMap(false);
+  if(current)findPlaces(current[0],turn);
+}
+// Google Maps JavaScript API 키를 넣으면 구글 지도 위에 원과 빨간 점이 함께 나와요.
+const GOOGLE_KEY="";
+let simple=true,gsdk,gmap,gcircle,gmarks=[];
+function view(circleMode){
+  simple=circleMode;
+  $("vg").classList.toggle("on",!circleMode);$("vc").classList.toggle("on",circleMode);
+  $("gembed").hidden=circleMode;$("frame").hidden=!circleMode;
+  showMap();
+}
+$("vg").onclick=()=>view(false);$("vc").onclick=()=>view(true);
+if(KAKAO_KEY||GOOGLE_KEY){$("views").hidden=true;$("gembed").hidden=true;$("frame").hidden=false}
+function googleReady(){
+  return gsdk||(gsdk=new Promise((ok,no)=>{
+    window.gmReady=ok;
+    const t=document.createElement("script");
+    t.src=`https://maps.googleapis.com/maps/api/js?key=${GOOGLE_KEY}&language=ko&region=KR&callback=gmReady`;
+    t.onerror=()=>{gsdk=null;no()};
+    document.head.append(t);
+  }));
+}
+function gdraw(at,r,list,fit){
+  const g=google.maps;
+  if(!gmap){
+    gmap=new g.Map($("frame"),{center:at,zoom:15,gestureHandling:"greedy",streetViewControl:false,mapTypeControl:false});
+    gcircle=new g.Circle({map:gmap,center:at,radius:r,clickable:false,strokeColor:"#3a7fd5",strokeWeight:2,fillColor:"#3a7fd5",fillOpacity:.15});
+    let dragged=false;
+    gmap.addListener("dragstart",()=>{dragged=true;drawing++;gmarks.forEach(m=>m.setMap(null))});
+    gmap.addListener("center_changed",()=>gcircle.setCenter(gmap.getCenter()));
+    gmap.addListener("idle",()=>{if(!dragged)return;dragged=false;const c=gmap.getCenter();moved(c.lat(),c.lng())});
+  }
+  gcircle.setCenter(at);gcircle.setRadius(r);
+  if(fit)gmap.fitBounds(gcircle.getBounds());
+  gmarks.forEach(m=>m.setMap(null));
+  gmarks=list.map(p=>{
+    const m=new g.Marker({map:gmap,position:{lat:p.lat,lng:p.lng},title:p.name,icon:{path:g.SymbolPath.CIRCLE,scale:8,fillColor:"#e11d2e",fillOpacity:1,strokeColor:"#fff",strokeWeight:2}});
+    const t=document.createElement(p.url?"a":"b");t.textContent=p.name;
+    if(p.url){t.href=p.url;t.target="_blank"}
+    const w=new g.InfoWindow({content:t});
+    m.addListener("click",()=>w.open(gmap,m));
+    return m;
+  });
+}
+// 키 없는 구글 지도: 음식 검색 결과만 보여줘요.
+function embed(at,r){
+  const food=current?current[0]+" ":"",z=Math.min(18,Math.max(10,Math.round(15-Math.log2(r/1000))));
+  const q=(at?"":"서울 ")+food+"맛집";
+  const src="https://maps.google.com/maps?output=embed&hl=ko&z="+z+"&q="+encodeURIComponent(q)+(at?`&ll=${at.lat},${at.lng}`:"");
+  if($("gembed").getAttribute("src")!==src)$("gembed").src=src;
+}
+// 카카오 키가 없을 때: 이름이나 음식 종류 정보로 추정해요.
+const tags={"초밥":"sushi","피자":"pizza","햄버거":"burger","치킨":"chicken","라멘":"ramen","우동":"udon","쌀국수":"vietnamese","파스타":"pasta|italian","스테이크":"steak","짜장면":"chinese","짬뽕":"chinese","탕수육":"chinese"};
+async function osmPlaces(at,r,food){
+  const key=[at.lat,at.lng,r,food].join();
+  if(!osm[key]){
+    const a=`nwr(around:${r},${at.lat},${at.lng})[amenity~"^(restaurant|fast_food|cafe)$"]`;
+    const body=food?`(${a}[name~"${food}"];${tags[food]?`${a}[cuisine~"${tags[food]}"];`:""});`:a+";";
+    const res=await fetch("https://overpass-api.de/api/interpreter",{method:"POST",body:new URLSearchParams({data:`[out:json][timeout:25];${body}out center 200;`})});
+    if(!res.ok)throw 0;
+    osm[key]=(await res.json()).elements.map(e=>({lat:e.lat??e.center.lat,lng:e.lon??e.center.lon,name:e.tags.name||"이름 없는 음식점"}));
+  }
+  return osm[key];
+}
+let kmap,kcircle,kme,kmarks=[];
+// 마커에 마우스를 올리거나 누르면 식당 정보와 거리뷰를 보여줘요.
+let card,cardTimer;
+const closeCard=()=>{if(card)card.setMap(null);card=null};
+const closeSoon=()=>{clearTimeout(cardTimer);cardTimer=setTimeout(closeCard,350)};
+function openCard(p){
+  clearTimeout(cardTimer);
+  if(card&&card.place===p.url)return;
+  closeCard();
+  const k=kakao.maps,box=document.createElement("div");box.className="card";
+  const add=(tag,text,cls)=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;box.append(e);return e};
+  const x=add("button","×","x");x.setAttribute("aria-label","닫기");x.onclick=closeCard;
+  const view=add("div","거리뷰 불러오는 중…","rv");
+  add("strong",p.name);
+  add("small",[(p.cat||"").split(" > ").pop(),p.dist?p.dist+"m":""].filter(Boolean).join(" · "));
+  if(p.addr)add("small",p.addr);
+  if(p.tel)add("small",p.tel);
+  const link=add("a","가게 사진·메뉴 보기");link.href=p.url;link.target="_blank";link.rel="noopener";
+  box.onmouseenter=()=>clearTimeout(cardTimer);box.onmouseleave=closeSoon;
+  const spot=new k.LatLng(p.lat,p.lng);
+  card=new k.CustomOverlay({map:kmap,position:spot,content:box,yAnchor:1.14,zIndex:20,clickable:true});
+  card.place=p.url;
+  try{
+    new k.RoadviewClient().getNearestPanoId(spot,50,id=>{
+      if(!box.isConnected)return;
+      if(!id){view.textContent="주변 거리뷰가 없어요.";return}
+      view.textContent="";
+      const rv=new k.Roadview(view);
+      k.event.addListener(rv,"init",()=>{
+        const from=rv.getPosition(),dx=(p.lng-from.getLng())*Math.cos(p.lat*Math.PI/180),dy=p.lat-from.getLat();
+        rv.setViewpoint({pan:(Math.atan2(dx,dy)*180/Math.PI+360)%360,tilt:0,zoom:0});
+      });
+      rv.setPanoId(id,spot);
+      const note=document.createElement("small");note.textContent="가게 근처 거리뷰예요.";view.after(note);
+    });
+  }catch(e){view.textContent="거리뷰를 불러오지 못했어요."}
+}
+function kdraw(at,r,list,fit){
+  const k=kakao.maps,c=new k.LatLng(at.lat,at.lng);
+  if(!kmap){
+    kmap=new k.Map($("frame"),{center:c,level:5});
+    kcircle=new k.Circle({map:kmap,center:c,radius:r,strokeWeight:3,strokeColor:"#2f7dd1",fillColor:"#2f7dd1",fillOpacity:.15});
+    let dragged=false;
+    k.event.addListener(kmap,"dragstart",()=>{closeCard();dragged=true;drawing++;kmarks.forEach(m=>m.setMap(null))});
+    k.event.addListener(kmap,"center_changed",()=>kcircle.setPosition(kmap.getCenter()));
+    k.event.addListener(kmap,"idle",()=>{if(!dragged)return;dragged=false;const p=kmap.getCenter();moved(p.getLat(),p.getLng())});
+  }
+  kmap.relayout();
+  kcircle.setPosition(c);kcircle.setRadius(r);
+  if(fit){
+    const b=new k.LatLngBounds(),dy=r/111000,dx=dy/Math.cos(at.lat*Math.PI/180);
+    b.extend(new k.LatLng(at.lat-dy,at.lng-dx));b.extend(new k.LatLng(at.lat+dy,at.lng+dx));
+    kmap.setBounds(b);
+  }else if(!viewAt)kmap.setCenter(c);
+  if(kme)kme.setMap(null);
+  if(pos){
+    const el=document.createElement("div");el.className="me";el.title="현재 위치";
+    kme=new k.CustomOverlay({map:kmap,position:new k.LatLng(pos.lat,pos.lng),content:el,zIndex:5});
+  }
+  closeCard();
+  kmarks.forEach(m=>m.setMap(null));
+  kmarks=list.map(p=>{
+    const el=document.createElement("button");el.className="pin";el.setAttribute("aria-label",p.name);
+    el.innerHTML='<svg viewBox="0 0 24 32" width="30" height="40" aria-hidden="true"><path d="M12 1C5.9 1 1 5.9 1 12c0 8 11 19 11 19s11-11 11-19C23 5.9 18.1 1 12 1z" fill="#e11d2e" stroke="#fff" stroke-width="2"/><circle cx="12" cy="12" r="4.5" fill="#fff"/></svg>';
+    el.onmouseenter=()=>openCard(p);el.onmouseleave=closeSoon;el.onfocus=el.onclick=()=>openCard(p);
+    return new k.CustomOverlay({map:kmap,position:new k.LatLng(p.lat,p.lng),content:el,yAnchor:1,clickable:true});
+  });
+}
+function draw(at,r,list,fit){
+  if(KAKAO_KEY)return kdraw(at,r,list,fit);
+  if(GOOGLE_KEY)return gdraw(at,r,list,fit);
+  if(!lmap){
+    // 손가락으로 확대해도 중심이 유지되고, 놓은 뒤 미끄러지지 않아요.
+    lmap=L.map("frame",{inertia:false,touchZoom:"center",scrollWheelZoom:"center",doubleClickZoom:"center"}).setView([at.lat,at.lng],15);
+    // 카카오 키와 상관없이 같은 지도를 써요. 파일로 열면 OSM 타일이 차단될 수 있어 Esri를 써요.
+    const web=location.protocol.startsWith("http");
+    L.tileLayer(web?"https://tile.openstreetmap.org/{z}/{x}/{y}.png":"https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",{attribution:web?"© OpenStreetMap":"Tiles © Esri",maxZoom:19}).addTo(lmap);
+    lcircle=L.circle([at.lat,at.lng],{radius:r,color:"#3a7fd5",fillOpacity:.15,interactive:false}).addTo(lmap);
+    layer=L.layerGroup().addTo(lmap);
+    let dragged=false;
+    lmap.on("dragstart",()=>{dragged=true;drawing++;layer.clearLayers()});
+    lmap.on("move",()=>lcircle.setLatLng(lmap.getCenter()));
+    lmap.on("moveend",()=>{if(!dragged)return;dragged=false;const p=lmap.getCenter();moved(p.lat,p.lng)});
+  }
+  layer.clearLayers();lmap.invalidateSize();
+  lcircle.setLatLng([at.lat,at.lng]).setRadius(r);
+  if(fit)lmap.fitBounds(lcircle.getBounds(),{animate:false});
+  if(pos)L.circleMarker([pos.lat,pos.lng],{radius:7,color:"#fff",fillColor:"#2f7dd1",fillOpacity:1,interactive:false}).addTo(layer);
+  list.forEach(p=>{
+    const t=document.createElement(p.url?"a":"b");t.textContent=p.name;
+    if(p.url){t.href=p.url;t.target="_blank"}
+    L.circleMarker([p.lat,p.lng],{radius:8,color:"#fff",weight:2,fillColor:"#e11d2e",fillOpacity:1}).bindPopup(t,{autoPan:false}).addTo(layer);
+  });
+}
+async function showMap(fit=true){
+  const id=++drawing,r=meters(),msg=t=>$("mapmsg").textContent=t,food=current?current[0]:"";
+  msg("식당을 찾는 중…");
+  try{
+    if(KAKAO_KEY)await kakaoReady();
+    if(GOOGLE_KEY&&!KAKAO_KEY)await googleReady();
+    const at=await center(),spot=at||{lat:37.5665,lng:126.978};
+    if(id!==drawing)return;
+    if(!KAKAO_KEY&&!GOOGLE_KEY&&!simple){embed(at,r);return msg("구글 지도 검색 결과예요. 거리 원은 '범위 원 보기'에서 확인하세요.")}
+    draw(spot,r,[],fit);
+    if(!at)return msg("현재 위치를 사용하거나, 지역을 입력하거나, 지도를 밀어 위치를 맞춰 주세요.");
+    const list=KAKAO_KEY
+      ?(await search(food||"맛집")).map(p=>({lat:+p.y,lng:+p.x,name:p.place_name,url:p.place_url,cat:p.category_name,addr:p.road_address_name||p.address_name,tel:p.phone,dist:p.distance}))
+      :await osmPlaces(at,r,food);
+    if(id!==drawing)return;
+    draw(at,r,list,false);
+    msg(list.length?`원 안에서 ${food||"음식점"} ${KAKAO_KEY?"검색 결과":"추정 결과"} ${list.length}곳을 찾았어요.`:`원 안에서 ${food||"음식점"}을(를) 찾지 못했어요. 거리를 늘리거나 지도를 옮겨 보세요.`);
+  }catch(e){if(id===drawing)msg("지도나 식당 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.")}
+}
+function links(name){
+  showMap();
+  const q=encodeURIComponent(($("area").value+" "+name+" 맛집").trim());
+  $("kakao").href="https://map.kakao.com/link/search/"+q;
+  $("naver").href="https://map.naver.com/p/search/"+q;
+  const area=$("area").value.trim();
+  $("google").href="https://www.google.com/maps/search/"+(area?q:encodeURIComponent(name+" 맛집"))+(!area&&pos?`/@${pos.lat},${pos.lng},15z`:"");
+  $("maps").hidden=false;
+}
+let sdk;
+function kakaoReady(){
+  return sdk||(sdk=new Promise((ok,no)=>{
+    const t=document.createElement("script");
+    t.src=`https://dapi.kakao.com/v2/maps/sdk.js?appkey=${KAKAO_KEY}&libraries=services&autoload=false`;
+    t.onload=()=>kakao.maps.load(ok);t.onerror=()=>{sdk=null;no()};
+    document.head.append(t);
+  }));
+}
+// 선택한 거리 안의 식당을 가까운 순으로 검색해요. 검색 실패는 오류로 처리해요.
+async function search(name){
+  await kakaoReady();
+  const s=kakao.maps.services,places=new s.Places();
+  const ask=(q,opt)=>new Promise((ok,no)=>places.keywordSearch(q,(data,st)=>st===s.Status.OK?ok(data):st===s.Status.ZERO_RESULT?ok([]):no(),opt));
+  const at=await center();
+  return ask(name,{category_group_code:"FD6",size:15,location:new kakao.maps.LatLng(at.lat,at.lng),radius:Math.round(meters()),sort:s.SortBy.DISTANCE});
+}
+const canSearch=()=>KAKAO_KEY&&($("area").value.trim()||pos||viewAt);
+async function findPlaces(name,me){
+  const ul=$("places"),say=t=>{const li=document.createElement("li");li.textContent=t;ul.replaceChildren(li)};
+  ul.replaceChildren();
+  if(!KAKAO_KEY)return;
+  if(!canSearch())return say("지역을 입력하거나 현재 위치를 사용한 뒤 다시 골라 주세요.");
+  try{
+    const data=await search(name);
+    if(me!==turn)return;
+    if(!data.length)return say("근처에 검색된 식당이 없어요.");
+    ul.replaceChildren(...data.slice(0,5).map(p=>{
+      const li=document.createElement("li"),a=document.createElement("a");
+      a.href=p.place_url;a.target="_blank";a.textContent=p.place_name;
+      li.append(a,` ${p.distance}m, ${p.road_address_name||p.address_name}`);
+      return li;
+    }));
+  }catch(e){if(me===turn)say("식당 검색에 실패했어요. 지역, 키, 등록 도메인을 확인해 주세요.")}
+}
+$("filters").onclick=e=>{
+  const {k,v}=e.target.dataset;if(!k)return;
+  sel[k]=v;if(k==="who"&&v!=="전체")$("people").value=groups.who[v];
+  menus();
+};
+let picking=0;
+// 무작위 순서로 보면서 근처에 식당이 있는 첫 번째 음식을 골라요.
+async function pick(list){
+  const id=++picking;
+  if(list.length>1)list=list.filter(f=>f!==current);
+  list=list.map(f=>[Math.random(),f]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+  if(!canSearch())return show(list[0]);
+  $("empty").textContent="근처 식당을 찾는 중…";
+  try{
+    for(const f of list){
+      const found=await search(f[0]);
+      if(id!==picking)return;
+      if(found.length)return show(f);
+    }
+    $("empty").textContent="선택한 거리 안에서 식당을 찾지 못했어요. 거리를 넓히거나 조건을 바꿔 주세요.";
+  }catch(e){if(id===picking)show(list[0])}
+}
+$("go").onclick=()=>{
+  const list=available();
+  if(list.length)pick(list);
+  else $("empty").textContent="조건에 맞는 메뉴가 없어요. 선택을 바꾸거나 예산을 올려 주세요.";
+};
+$("random").onclick=()=>pick(foods);
+let locating=false;
+function locate(){
+  if(locating)return;
+  const say=t=>{$("status").textContent=t;$("needloc").querySelector("p").textContent=t};
+  if(!navigator.geolocation||!window.isSecureContext)return say("이 화면에서는 위치를 쓸 수 없어요. 사이트 주소(https)로 열어 주세요.");
+  locating=true;say("내 위치를 찾는 중…");
+  const done=p=>{
+    locating=false;viewAt=null;pos={lat:p.coords.latitude,lng:p.coords.longitude};$("area").value="";
+    say("현재 위치를 확인했어요.");$("needloc").hidden=true;
+    current?show(current):showMap();
+  };
+  const fail=e=>{
+    locating=false;
+    const app=/KAKAOTALK|Instagram|NAVER\(inapp|FBAN|FBAV/i.test(navigator.userAgent);
+    say(app?"앱 안의 브라우저에서는 위치가 막힐 수 있어요. 크롬이나 사파리로 열어 주세요."
+      :e.code===1?"위치 권한이 꺼져 있어요. 주소창 왼쪽 아이콘에서 위치를 '허용'으로 바꾼 뒤 새로고침해 주세요."
+      :"위치를 찾지 못했어요. 기기의 위치 서비스를 켜고 다시 눌러 주세요.");
+  };
+  // 정확한 위치를 먼저 시도하고, 시간이 걸리면 대략적인 위치로 다시 시도해요.
+  navigator.geolocation.getCurrentPosition(done,
+    e=>e.code===1?fail(e):navigator.geolocation.getCurrentPosition(done,fail,{timeout:15000,maximumAge:600000}),
+    {enableHighAccuracy:true,timeout:10000,maximumAge:60000});
+}
+$("locate").onclick=$("locate2").onclick=locate;
+$("area").addEventListener("input",()=>{viewAt=null;$("needloc").hidden=!!($("area").value.trim()||pos)});
+["area","radius","people"].forEach(i=>$(i).onchange=()=>current?show(current):(menus(),showMap()));
+const syncPresets=()=>[...$("presets").children].forEach(b=>b.classList.toggle("on",+b.dataset.km===+$("radius").value));
+$("presets").onclick=e=>{const {km}=e.target.dataset;if(!km)return;$("radius").value=km;syncPresets();$("radius").onchange()};
+$("radius").addEventListener("input",syncPresets);
+mode(false);
+showMap();
+locate(); // 시작할 때 현재 위치를 요청해요.
+</script>
+</body>
+</html>
